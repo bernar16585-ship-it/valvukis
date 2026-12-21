@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="es">
+<head>
+  
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Galaxia para ti</title>
+  <meta name="description" content="Galaxia interactiva de frases de cariño 💘">
+  <meta property="og:title" content="Galaxia para ti">
+  <meta property="og:description" content="Una galaxia interactiva con palabras de cariño 💖">
+  <meta property="og:image" content="og-cover.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    html,body{margin:0;height:100%;background:#000;overflow:hidden}
+    #startBtn {
+      display: block;
+      transition: transform 0.18s cubic-bezier(.4,2,.6,1), box-shadow 0.18s;
+      animation: pulseBtn 1.2s infinite cubic-bezier(.4,0,.6,1);
+    }
+    #startBtn:hover, #startBtn:focus {
+      transform: scale(1.09);
+      box-shadow: 0 0 32px 8px #e7baff99, 0 0 0 2px #fff2;
+      outline: none;
+    }
+    @keyframes pulseBtn {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 #e7baff44; }
+      60% { transform: scale(1.13); box-shadow: 0 0 32px 8px #e7baff99; }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 #e7baff44; }
+    }
+    #galaxy-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+    .attribution{position:fixed;left:10px;bottom:10px;font-size:11px;color:#b9a0ff;opacity:.8;background:rgba(0,0,0,.35);padding:6px 8px;border-radius:8px}
+    .player{position:fixed;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:center;
+             background:rgba(20,15,35,.35);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px;
+             backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial}
+    .player button{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}
+    .player input[type=file]{display:none}
+    .pill{position:fixed;top:10px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;
+          background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;font:12px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial}
+    .error{position:fixed;inset:auto 10px 70px 10px;background:#260015;color:#ffd9f7;border:1px solid #ff8ae5;border-radius:10px;padding:10px;font:12px system-ui;display:none;}
+  </style>
+  <!-- Three.js legacy non-module build + OrbitControls (r128, super estable) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FontLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/TextGeometry.js"></script>
+</head>
+<body>
+
+<!-- Modal de inicio -->
+<div id="startModal" style="position:fixed;inset:0;z-index:1000;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;">
+
+
+   <a href="https://drive.google.com/file/d/1hhIHzy8v7Oz2OCQ_UJTovaNSVpM5iRJV/view?usp=drive_link" target="_blank" style="display:block;">
+    <img src="https://lh3.googleusercontent.com/rd-d/ALs6j_EH4dQihfqbNQa_9dthNv7M2KMo7GQpDWj7x1-OeRWRTQIHqGFCD1uR6HjN2BWqy_j-SWGTSoYeZRlU1jEwKKmC-g6zZpqHrkYrsIJnhxavg5kEFxxBx-uLws8Ju50vfHeuYLeD1ZpVEfuXYG6IuxF3c92E08jNtPjP3Gx5rIzkME1fDqPpcFLtesniNOuJnS921bKEL25lev9iri4KHY0EMJL-VAJpmYan4ABh8Mm8xoZ_bSGtI-09QpKW2cPx6G834KqZaMV4s4vMaSHHf5BYDrDsBRmoCwp5ytSHAnlwGndDh5VN6F1vp6lNphzABI8h3IhE0YtJs0uEpDa9HJDmJE2FtM0-XdVLrerZJO89SQVbZ1FdJhhm0k-7p8AVwQ2Q5OW6WNzCWui8mH-2JTS3Puc8Cj3luV4YzpRprpCARSYsbT5SJljki3tkXmbjlYrGw94Z1sE7ObuAFLxqUJe4HrzgQf4XT6U2NDFeEnUKfpoTfiSeSv505bAUyqkMdIZxzgjGHyucrj0bj_cvGi_AxoMEwLScWbmUHPmGOiSuuVxVucXxxDGI7lVfV_ZkEPm9xfHPy0g06OlPLn-mwwNMR99fuhW8V4rCK5TAgoxH4a_GePqDc-DJWB6LEDwQhcdSm0jSqTWaa12hiiJeJuu49WhAsRc767FxHrFrjFigh7PgiblMAlofHKNTvfhlciZ1jGphTZWP4uOhKmPmesSyEadjm-Wq3_dTISuiiqDH4OFl69i-dNgmD5jhqHS4Cvp2Eo7klnx_jzpShqN7wWBbU3WLPGAQVSG58nD6abjFybI0_zY_hyqmoYgYVU2BKl_MQNvav6sTK8Hp253K7GGL_GQrADNsHDRjlLC0OcBfkqoW4RuJOJ1XWoqkku62u3oPv09v6D-I5aAyy4fd1xdW7HPkrNRwDD17a_HYige8xs-uRzeDL7CgtwCW7n2Dw-4XnvcqA_fKKlpmgw6y-3tQmls_rl2dJ9sW99EndzUDyg9irAG2GDaqjTzboSRRkH6tlfxE2CCavYYlvLydOyS1OcNwWJH24OVCfEo73vmXocYnmp_42a3gJthMq52HV_yKsTtZ_CmtixoctL2hLU1iw4fbbTg8stx3pwX_dRE6ahkUREQNnM553SyN8TckDUNBzPGRtkacowccpBKjsiBvItt6A7Pj3hyvPlyVxk7AjipJ-JbzZ3yVLMMWVQUZX4HfL-6hg5CZeL-3soBIt9rpWbxiO0rXjTFJsCMz6vSurNnrZw=w1920-h946?auditContext=forDisplay"
+    alt="Botón 2" style="width:270px;height:270px;display:block;object-fit:contain;">
+  </a>
+  <!-- BOTÓN ORIGINAL -->
+  <button id="startBtn" style="background:none;border:none;outline:none;cursor:pointer;padding:0;">
+    <img src="https://lh3.googleusercontent.com/rd-d/ALs6j_F0AL7JrTZxBkQJQ3RFkxJjK96wu0ZSuKKSUlkpWYTIb_UjEcF7SaZRQygDjwUS2jAcAMZ2QSgRXjNMAIWKENc4ev7Y6Rx_ZSilwGR0wNA_V_b20zUjdRauMuZY2LK81C3x0ogDgN0VsaYSHESt3BGQnmVA1okXk9pA60xN7rw59WFjpxxh9yu7q6O5DXdxaN4mup4XB0OTcv-xkknkme07CQEZF-2pCTFeZZbgmt4v528VGUww_DMQk8wcrexrapCvt2wNUgfhBGssjIh50wUHgJADFMrFcVRf1naTFnR8YhBO4_SHt3XvK50MFZ7jZOYcH3xhiy5_RQwbH4USL2clEI24m1_OUZm_BvEQvliYm8eQyjb1SoIyPNJK7l8AQMkzosqHlvMhx8KfHB9qROxyqV0wyZrQtORcFsTfnbvb2Tvsx9qIMoItLsdCt5ygMjyb_4LmwWS2VIg5xHdI99WtgHJTM6xa9l-d_4iaE9Aqr4L5N4C9KgN45Zs47rIK4vyyFtfgwgwVDjcNwKCV9s5V87zKpVuzlS8gw9h6R2_zLJELJKtuh77CuSeSDiUoXPmC2gWa40U_kLvX42JmXFmbpjh2u4ZBeBe5bfY4KTK2_vXuXaB0v0u7hYfTWROtcolW6mgiQGw-FNTqiia41s3nCzGgkBGGbjrvuAL0KnshQHKYbkH13YvxyAbit4fbPD5um50EMo92_mUpwkwRy15DK12kIsydN0mfchnG5NT6cVd3l2zkR3FaPQ5JUq8JejtbngvfExuEv6joa3MI6hf638zTHUuQzZU9Z4lT934ItuGyFCoxf5Hnu6Oloa_94AGHdo-Nrdfd0J68zAdS4Gk7sHT3fuJsRI6POAG2Pig14VxWA1UxMaoQ7KcTZOrKdLQklEZQpgpwSrVzRlQCd0wrhoA9JSH46T9FMbA64-G99sisKcKFkO07oJ5awQRnyDGnwDe0VY7a-C-gfbcvSWXMfiEuhrA0qMFsGYn6m7G6sjW-UxL5a50tlamMCn6pLS5MQi5YdW_kvgaWdlB8e52H7cxmFQ03DzjPE0S9cE3kbFsLriOCV6YLyn3YUeihH6jb03mdO3bDAwPnPkUHD1N-HDKRQoExNMPJQ6vAMJqJiGPwxr_NrYEsVfbWe4IBJh43Nst96zRHiedwqX7y4qPi_SszqvInbhAPrvWjhKoNHKkKKxJuAXjXDUIx2IcliyVmokITR1Aj55luqNTJi2bCHeBBujvqH6ONYsUG8DckUhyNSg=w1920-h946?auditContext=prefetch"
+    alt="Iniciar" style="width:270px;height:270px;display:block;">
+  </button>
+
+  <!-- BOTÓN EXTRA 1 -->
+  <a href="https://science.nasa.gov/mission/roman-space-telescope/adopt-a-pixel/" target="_blank" style="display:block;">
+    <img src="https://lh3.googleusercontent.com/rd-d/ALs6j_F6eQDwZ3f4r47Ve9LXSqQYd_OZR0SWeMCxc2_LYQkcpK9ztGHS0HUSlCUlezFM_s7XsfUlXuWXwclaldQ2qL32cTdrzstye6K59-sxdD2MFH0vMC_acHJUz7DAKMxLo1jUJfxVcCV923CBXSL-Q7B-I7AU70aM1zVFBo5EV4SCchHp7CnUNA1Km2-sgcEN6qUp9MghWfMCxhE6vlSFqFmc5dp8pTQ8V_Ez8WV1IB0XTVQZpo_a4H1EaLdxYd9LWMzUwfQ_1Iq1QGWggNYXenkUdYf_2FB2GfJSCjevyoIrUbE2aZ_ztyBhLDw_GGvHTRax35MO-3MFX9zQ1YP_jaYGtMJgbSl6EalzKfArRv27E78Mrz-PtGhEoJxtuO2vGvvewbQPj-61wxX05MGQvgTpIuuCrEeU9idUFcYlRGUI0JvwRHHD7zVPMmJWssElZmtCs26-LQ9N2A4XKB53-ZqHLtviiOULoDG5bL7_6CE3bLPLI7nO12uDHJLkKUUydeNqAib7Iyf8PYnpLF2fduyZQ5ch8eO5iRJnZcc-rVYTFCFF4aoEo1TT9KXvWfDJZBDMhI5X8OnObNSwRSSAjOsbXrgcMl9GFQivh4W0jKVmGU2wf7HG4yNaLveNqB2xcp1lqh6w38VjbZ9EDOX6sMBUbBa5_EPuL9HCpmA-08P4LuWzGOi9dVQVFvrPDiMgG5xpQ5fn68U9XMTqRa02_qm4_i28DOiE_yNuyPWZvOrVTzjbFw8vgd1oOb_8qwP4y3PkKLTdrhjk5seUR1aRPRYEWIPbxSBmJwoqbzpBHpN5LpVhcjh8FuPfJEGoaqKniVOvWbT9h1qwTLfDvCIY_cWqLCZzVL94-gV7JOVup4a-KWeWb-fjHPgW3lDEsEmnTiMXg2KOqGoC9WZDSl1xH7qosQFlIZn2r1kmIo-nJerp-iI4rS0wWEbwJjr_5vuvj4FDXoJN0k8yg5Yvn2JVlAqhODDyMLPD85EN5p0xUmx3yCPQMJdnTkwcKhuGG-X5pRTj3Fo3Jvk5doYYUaAx6znm_rjFgJiY4NxMQqLTe_dHFk3PPErpUGPpVHh-2-RrGaQbOBwioVb-IQfYIUXx7K5ftJDG2PqAd3C7ZPWDO1oMJdnUr3E5LDecqi7AbYgZtl1LwKyeM1OthMRLa_kMvMpazOwstOvgFOjs0ZfDEaXioGRp8sxtmbCvRCNY5RVIkBgs3s2QlnHUNmZheWllZalx5NreYGKC54KFzZj1QdXrIdA3=w1920-h946?auditContext=prefetch"
+    alt="Botón 2" style="width:270px;height:270px;display:block;object-fit:contain;">
+  </a>
+
+  <!-- BOTÓN EXTRA 2 -->
+  <a href="https://drive.google.com/file/d/1hhIHzy8v7Oz2OCQ_UJTovaNSVpM5iRJV/view?usp=sharing" target="_blank" style="display:block;">
+    <img src="https://lh3.googleusercontent.com/rd-d/ALs6j_GaP9jvH59lJENz2_jROSxE-2WFaWIdLj-bQj1wGJdUiiJ-i7dAHpvLAbs40JkbQUPkG8_o5QFs4nx4G6CIJhnpuqr46BsGNdcg_dGHZrsO6nqepWyQ-OME0qy_tVE_1EXJrCheMRpUoiYJr7TpNoXdJSkAIZcFhq-DH3Jyy8tIL4FLpd24QjMoM4jpWNveIJWI2mJmoMpU12SY8z1naB79icnd8OxyQS0nADHunXduRQ4S9_UiXuEtmOSO8Og66XqFQ9YTtmklAJF73iVX2Qx3I1lHouOlf7q3tzDSq2mH40rLFNuQK668OZvtAK6EZgk2FIX8hnft6gO2Un6FgNRodY-mRb1V03Oo3aBH_PSOTbUWFSx6jQDhVFw38gD969XQAN1LycfccsjBLKp4Ww1G6KXB4MV3GbDDbAJxjXTsCYG94Trq1kvkFwgwrtn6veSjl3_DCeqnBNqXzwZNkZrzLIQva-7oDrWBoMIhV-C5Axqi0QTgfcX2waZTSeNilry7jHWpMXS_5bgE0dljEvx_aCjqMEA3b1RW003YGj2KFLORMdNtXO2GMAyjiw6-A4hXs49cE8nJ849noB-he5IP5E4yt4oKK_PnwaGcbzSDratDix5aaNcJgo_95sDj-OCLyQ9wNcWFZO-NwukE3yMKyDQmf6KcnDB0HXc2oKX_CgbqTkrFY5x_qdDJCeXVDNZnqF3L_PeQ1ntmX9-2lvM5HqE2eWVT1WaTeZR2T9J0cRs2gLlMmCGRV2Uf-deeCov-MmhRwTBh2rZ0ydAbOLwxZMxmfOkPhgRSOe9d7UoervmViMfDLutVjW4CLUocMRuApEl0JAkjle1O5SldMctiwDl3y5_gs1lRbkel4JvF18YDjpwS2SXfaFhJB4usmG3ax-iFCxmz_7lbNcDr3TxnvYd4gaBX5a6bnlkfJ2nppK_Z8l_NTpZUYgvoTS636-Sj2l1cHw-X2xdq7Q8pqB9afS4hCocjTZMnvuA_adQ_Pey92uidAznXW6PMWC5mOHRiJYl2F7BApzwyKpwE8Eqra7Qn8G76-1a9Ndfvl2C4bcCSZHyhhqDxvBYHY3MRWVkfpu3Ge5FgLN2dhni7Gu41Gt-1l_FZDbd-nyCBcjpRuI3-HC96hbUy_8nJb6r2V9XTJRtO1b-e6GGwOAJ8uyO3TKVTEm71DhALrJCRr-g5nGZ4JUqmYNG5RgMJfo9twY6C5FdRMLMGtNEo7V9YdwCtlxAQSSA6-M50f2-c8oCFSC8I=w1920-h946?auditContext=prefetch"
+    alt="Botón 3" style="width:270px;height:270px;display:block;object-fit:contain;">
+  </a>
+
+</div>
+
+<audio id="bgMusic" src="https://bernar16585-ship-it.github.io/valvukis/So Far Away - Suga, Jungkook & Jin.mp3" preload="auto"></audio>
+
+<canvas id="galaxy-canvas"></canvas>
+
+
+<div id="err" class="error"></div>
+
+<canvas id="fx" style="position:fixed;inset:0;pointer-events:none;"></canvas>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const modal = document.getElementById('startModal');
+  const btn = document.getElementById('startBtn');
+  const music = document.getElementById('bgMusic');
+  const defaultMusicSrc = music.getAttribute('src');
+
+  btn.addEventListener('click', function() {
+    modal.style.display = 'none';
+    // Reproducir música (manejo de autoplay)
+    music.volume = 0.7;
+    music.currentTime = music.getAttribute('src') === defaultMusicSrc ? 10 : 0;
+    const playPromise = music.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(()=>{});
+    }
+    // Iniciar galaxia con animación cinematográfica
+    runGalaxy({ cinematic: true });
+  });
+
+  function runGalaxy(opts={}){
+    const err = document.getElementById('err');
+    function showError(msg){ err.textContent = msg; err.style.display='block'; }
+
+    // ====== WEBGL CHECK ======
+    try { 
+      const test = document.createElement('canvas').getContext('webgl') || document.createElement('canvas').getContext('experimental-webgl');
+      if(!test) throw new Error('Tu navegador no tiene WebGL activo');
+    } catch(e) { showError('WebGL parece desactivado. Prueba con Chrome/Edge/Firefox, o habilita aceleración por hardware.'); return; }
+
+    // ====== THREE.JS GALAXY ======
+    try {
+      // ...existing code...
+      // (todo el código de la galaxia va aquí, igual que antes)
+      // ...existing code...
+      // (copiado del bloque try original)
+
+      // Setup
+      const canvas = document.getElementById('galaxy-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 2000);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.06;
+  controls.minDistance = 10; controls.maxDistance = 220;
+  controls.target.set(0,0,0);
+
+  // Cinematic animation state
+  let cinematicState = opts.cinematic ? 0 : null;
+  let cinematicStart = null;
+  let cinematicDuration1 = 2.2; // segundos: zoom in
+  let cinematicDuration2 = 3.5; // segundos: giro
+  let cinematicDuration3 = 2.2; // segundos: zoom final alejándose
+  let cinematicTotal = cinematicDuration1 + cinematicDuration2 + cinematicDuration3;
+
+      function setCam(){
+        const w = window.innerWidth, h = window.innerHeight;
+        const isMobile = w < 768 || w < h;
+        camera.fov = isMobile ? 90 : 75;
+        camera.position.set(0, isMobile? 26 : 22, isMobile? 110 : 75);
+        camera.updateProjectionMatrix(); controls.update();
+      }
+      setCam();
+
+      renderer.setClearColor(0x000000, 1);
+
+      const explosions = [];
+      function spawnExplosion() {
+        const geo = new THREE.PlaneGeometry(60, 60);
+        const c = document.createElement('canvas');
+        c.width = c.height = 256;
+        const g = c.getContext('2d');
+        const grad = g.createRadialGradient(128,128,10,128,128,128);
+        grad.addColorStop(0, 'rgba(255,255,200,0.85)');
+        grad.addColorStop(0.2, 'rgba(255,220,120,0.45)');
+        grad.addColorStop(0.5, 'rgba(255,180,255,0.18)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = grad;
+        g.fillRect(0,0,256,256);
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+        const mesh = new THREE.Mesh(geo, mat);
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 70 + Math.random() * 60;
+        mesh.position.set(Math.cos(angle)*dist, (Math.random()-0.5)*40, Math.sin(angle)*dist);
+        mesh.lookAt(0,0,0);
+        mesh.material.opacity = 0.85;
+        mesh.userData.life = 1.0;
+        explosions.push(mesh);
+        scene.add(mesh);
+      }
+
+      setInterval(()=>{
+        if(Math.random()<0.85) spawnExplosion();
+      }, 700);
+
+      const galaxy = new THREE.Group(); scene.add(galaxy);
+      const phrases = [
+        "Mi vida ", "Eres mi todo", "Mi Sol ☀️", "Mi corazón", "Mi Cielito 🌌", "Mi Tesoro 💎", "Mi Mundo", "Mi Todo", "Mi Amor", "Mi Universo", "Mi cielo", "Mi Luz 🌠", "Te amo!!!", "Mi Paz", "Quiero estar contigo siempre", "Mi Sueño", "Mi Pensamiento Favorito", "Mi Bombón", "Universo mio", "Te Admiro", "Te Quiero Mucho", "Eres especial en mi vida", "Eres lo que mas amo", "Eres Increíble", "Te Amo Infinitamente ♾️"
+      ];
+      const phraseEmojis = ["💖", "🌟", "✨", "💫", "💘", "🌙", "❤️", "💝", "😍", "🥰", "💞", "🫶", "🌹", "💗", "🥹", "💐", "💎", "🤍", "💓", "💕", "🪐", "🌈", "💜", "⭐", "🔥"];
+      const decoratedPhrases = phrases.map((phrase, index) => `${phrase.trim()} ${phraseEmojis[index % phraseEmojis.length]}`);
+      const phraseCount = Math.max(phrases.length * 8, 240);
+      const arms = 5, radius = 82, maxH = 22;
+      const imageProxy = (url) => `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+      const ringImgs = [
+        imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_GIag8UyCkHLgsj27V1cAZwfoFTsLHoggDPoYDUBi4we2cYfYYwVtMwJFuYO-ag_g-lsJBra1ylAGgU1QLXbHoKv90HWW3hkrHPxGnAHWI9ms3mlHPFzKgxFOIi6LdXB_wziN4pl50zZoSMeOP6mCqoMkxtQwaY3ZgGmzvBvO3Ob_tUoSCesuDtd5Wa66dbSH2AkD1JppY3zcK1h26s7dSLSdIuco59vdhhGHzVdhhgBfFmfUJNd-KxTnwIG4Jh9e41gV1yWw9QvzpVDxBpFMqIQ5yYrfgIP34fV9Kk703i4a8v2qrvG3FuZ0J9XFxgPyTGQ9_O2pteefGfnABLc9i88RlhpfOgDF9zyYG4r3XAQQy980QGnBiJbL-4Jw53kQG1Xzb_tjOwHqQfJk91GTk_m3S-bEE3GejnHx3-GQr6A4MWCWafORxmU13F-LfDu3Vx0twOsWH3rBl9v9RcCRp_bnD51w3dCob15VSs2MqYliwypDyYhvIsW8GxtWnQ1GWNjJs5CnExZLjM9fSWjPj-nGd3k18VHN_YF39v0OPRB9nhJxVq-89UY8Rhsec9VU-zrEF5vGOLea5a6YV8N1mRrNf8S3p1odc76OpTqO9DbdkJcd4C6A0ePvmLxV2TZ41u067GdfmPlFXTWKXJIEvqi8Kw-qtaG8JoNmW21DpVnfm3_0gH1adfsaVeXOePzCk7WAZA2Zp8p-ZGd5xRi1WaPyS5WaK1XsGQ92WN0Cd6Znzq3hQbDiPLHb3Fyf34gegvUxwxx1wowkZvbrsH8jI40IQ_5IrKKO3UQ9npheQtA1GfGIoGBND26FzNHdg9KMIYWLq27LoUX81t_WLH99WnTA2gAM9D9j2UwmtvJnVEyG4KI42ePVSLQwy59MuVbU3uCGyGLy5EKBCaq2qMRkJp6ryuY-mhPGw0s7TUz-b1uG3h6OiuV7EpP2AkV1q5ToOExCBaYmOKtsURH-1P1a6tVfW1smJbvbeLrz6K74-zySEYAHRyW52iXMGhA2A8N8Kd-mx3IXsJGO7NpY6ED0evu_esfhYZ2kMiVVstjzsUjLeokH194znVHRe70pN8-e7nOA03yJkJYZ8YhSd9ThHcIefll7OYVlpP68-1cYktjSR8IoKyRiEUHEHtygK5iW7WrVxC05Y38Gzpq-eOFHDrFt9nrpSfeOuCUGbYtd2AI9_9rdcHShB1laiMAd9A4yoHtgzUvhJFVHDrdoAJIhbRo8S0VRtVWu6kLgWcdT8IE5rzdg=w1920-h946?auditContext=prefetch'),
+         imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_Gy-d_v-npGWwag6ZqCCIpcl4qEsdLdUrx62SaniXmFMlJbxyiWb8_MYaQ7de5JUr7dpuAGj1BCTIHxjg6l2Gi9qRd-MxxGvjm79nAqJSV37gwYVW9CowBiUZTlRzadalm-0VWTx930xARPT6BwFuihHpsMQM0hMALWakdhyFKNgoOtVbrr6Hzrfyif2Bk2Q7j6RSZtXuMCQjquXstYxfQUvpgqVzHr25HXzHOr7BurLrYE7-TOnqVrsOGIcYsQrkbnNlNhWpVrnh5YYzY6IrfXLtviuiszyNxWwPr4jAu-BI9BmprZYlfarTl3pUvCHF6NYdugXY7-5BrBTU1dpBgX6ZgLMTgDwox2iSpozhZDR5XQyneO9shyuT7S87LhGSfYTAF61p9zduOfuLW6JnroLovmpNngELU-Ita4SE5i833_bXOaUUHHQkrfA_m5RoLIPKkC_x8z8MmgjG0xorwZglm6jZchvzMRAx1bysuo2BmP6Ul7P0XQqJ1Bce5qkknzR7lI-T2DXT5dcfodon0jpfZvOa59WTw9v6uXDwHOl9YizD4It2GkUERNOoQMXZIUsV9Gm_4syqRetwZUk90GutOY4D675yEgRp8ZTwMJvLxx5Qpy13ijl113IPLA7UVGt6F9Zparm93Zo3fJ1seWwZp8RIn9ezQGhS0yS4HCTrjcBbGp1ICwpIOezqZXPZK2RTIRjtjt7iHWSUl-OA2YnfddkhQEPT9zwN4TumZGEh2rX1LhGd48kLg78BWFZaPGnopBPcsviQ38Q13mLBPbqGHTnhLNF1Q0mj_PMPW6wZ4-ZvV3UKKstjRPfSybPRV310f6yIhg43JLIb5lXwfIoT73OOcJzWoYfr3krgxSYoJkSTBH6Y7BswH2uynE-b1qfXCR-s4VkT40tMDKMQIVhi4-quQDa3ywztAnsls2dWB1G8TcKtzwL58B1cvdRBHL6p-ZzfQfo9GgxM-Bx6sLZvD4TLp_985U86kFXuWjwvi5yrYpnTPUrBNVbdpEhBXhV1vnEA_ahNC9Q4ku2rfi0RTOGKeKEMqwuiCrubc1Vv00MrigofTwBCS7z_ssTXsEaC7kM4N8cXE8G_qk0lWLXEEO77pZadc0lRH8UzvyyYeOISBwpGF-10DxQrr0AC9JGdZwPF5apl9LhSTBPCLIuWfn9_V7NhXrCzzlf3LUhsbq0cJCZSSfQS84GJ-jr7ecFgZsOlczCWbynoA1iBdBBdx4PzTmX8_NGG8Rdpt7_Bf-mQ=w1920-h946?auditContext=prefetch'),
+     
+        imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_FC9XQcoLbcLaZ0S-wCFX7JTX1o5iy4O4dmmE-0uKCJvNyIrDehbPju5WVIrFoEklaOqg-OhMPZpPnsuDoUgGRfi2_mvq-ctnVFkyctGKNGaReQtgrT3HYXfGZ6zWzNWjyFe7kZZtlTTwnPVQCQCLe674CmQ2WL60JDOd19DNWbY1EPwtzayU5sQyaWOYatjjpwVhaWICcPjNPwQFT6LEuZGNINQoO369H1qRJb76sVyqPjH1RMvxZl-9Qe1EvX-ZwHAjLdOwdybuLx9tR6-4rfvNriXZwOhdSGxDGCtGPqunuaWvNPvqBV1xhyKQOVIQA_168SHY2W7M5ldp9yvdaQ8mpSgqumF-rXkXDouZOHThFOIJ5I-qDdPCxsyv9aYtkB5G40u34cpNsZP7wQjwJVE8_hbJmnni-S8xwkNW8BNVlWGm75yWiCcpySUhDkBpi7fs0uS23dYk778rdbR10hI8G-9IQH8BduC0jtXVmQJCoomYVUOm2Jku8yyYa0CDRyu0ndleW-ustGNhCM6MJkmwzfXVRYmabm-9e7VN6FRXUjNoP-GTA6pxkD66zQ3u8H1hPIr6Pb7jWqnjAKSZMiZId8nfN45R_4PuOVYiYCbgVjABKf0dLOfpTE7gWxbWTHfJ7ifVGInDRgtz1uJQFmSQXxFS6IhojvvSx72qVu_vECOY906k5VqgkUDikYdsrGNOnTU3FwylwAo5Y_zm7P6bhkJQwbc-zDDNm9gOhHXddkXTHpXA4Uup5atMo-U5uc07RIUkRqvNqodbpeZQd0TEjnVoIjHRRjD1c4-0bfMa2W94El8MaDANIc3DpNJ6Tzsj4U0FvlBxvL8qm3OvoOv278KZnvDUYTLs9NmCvCl9DC1DiSJtR3Esiy-6qiyeyG6yvHosUqnkaWaqM4fBIE0mRVVuW2JnDLkIS3t5bLsMryPo8lom2HmSAtWv8znK8uPM1fjdKI09sIt91kS8efCBaJWCNvHZs-FFWZK2vbvtxWB5fi6fKAPF1MGMK2JFGKMVgEnTzYaZv44V-Ii5VNRkDyxQ7PJb5x494dD0mwuBG34rbyFsA5SkFmu7tuFNwNsFS_ZUufcjPhB2A7-YnmbWyfQQKi7SBmP7EDRMS2u7uoNKI0NrmRWTEANMwjqZBVCadKWMN1Tdr1hWp2rmyL7aE9RlDqbt9mx-5QuQruxdWdy2hZM46VizmpbF1XDM47aDnE7QwmXi2b0KMVltwad2EzeEHOdyrX3OGSOHSEiz2C8w=w1920-h946?auditContext=prefetch'),
+       imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_EnUxw2v_L3pX6yTFOyI3vPke2NZJmmtrQzsOgbw3Wc15izVEJdkNGinzc4pM1L-1S55FCT_iuLFiiZtfF-1ZOFvqpWdfNK41sn7-ONHdFUNWB1jtvSOJS4UPBsIT15OiakPj-VpZCpYNpXokrjcNksULgDVbXW2K0fA_IAp_o8Vhmbcl4SHGzdZKjWcx6Tf_V64PTvVZ8fCS1xmDLeUjAONAmkSrmKyppa9nRRySkj--L8aXSRZyGt6DVV1ewdRimpHOhrlWSMhO_nhPOB1JeZUJp3I5m85QDuAV9-D70PKYT4H07F1MGPhmmdR8qaxBxejBRdVoYRFklVeU-_4EJT9ZSnhbmvg8lbLLGutkGemXg2gEVZAPEQU5Okf28idcWx1rEwAowe2hlI1fAvI0Q6UmVPSq4M62aBdiZ_y2hgTNchJX1Qcy77NHyUHvUK6ukffbdTBIHlJpd_dzLoP9rg5RxEFPb--9sjcKr6QwJ752pe75JyDPIjXmq_eFjE_LdoXJegOE0zEaxJZozgNEa0e3t3HDZ3OpxBM4IlZll7pZ5CrbKPgCc_fK0ZOAqVSGTxrOXX5iewFCu_I6WT60tnRC5Ks2r05ePn1SVLI5tgn02vHuhgWpHa1zXGGMKmz0VOm_B608oAGkf4-5fI82nWlqwTsXlTyCbYVQ5JcJ__BXMOlxtLAeciDDOo1LaBi3UbO2BqCrCUIv1RaAoDaydjOdN34mrvpLKs2ngdbQ7DiljUwOgL3qjeGi7R7PLvfSaNI1t1iLrgwoSXLfvUF2A7MRyk8nnHyZVf3G8ZT7x9zxGrqgFJABnnAi6OblunLCQlwxu01Dxc0LvZcntD9Fkyp8cHLlPrKqNZY1fnYKAhd5eu_QarlVOp0XuB-eY_2tAt_f-x5O06DGdA8RC6oPXrkFH7yRKCCxF_rNR9ezlioCdHsPaC_LvhzOc9X9IyJYbUjENwbN7wwXCfqWYuLNE2Y05TsVWTTkmOxR3hZmxMraJOKjSN2omHY_IQ5ULDXRu_hSnG07q6TktJ1IDmI_QDxXVk8lmCpfx7iYir9yPjr7TAqKF11ja_FVTZNuJHeALrc0_zrVZn6K_bX74AFwJBxhF6qymjHU4dUPbVZCrIOFguJz1je-deTwdGUs2QJvxjLWUvU1zl4JsOtgJVR6kjgZeN8_58NvWf7Gx_g09sAoarmPMVk2lwnuP2s9zguySOGMHGAdG3J9rmty2VqtgWE82OyfzZft-a-rhLBJ-QMQd2wQ=w1920-h946?auditContext=prefetch'),
+     
+        imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_G7RVCT7Fawa62CWPUIJiXbmY0_i46sXb-66DDBVk-djlp15KB9a5Rs9Rg-DtwsDoSlv76_mtot2MEBHt7PFk1OJj6NKRr5tOEcU1KcMJuyOaA60IBYYQ1SYSRl0bs4YLdzafL6hfo8xOyXy4YSk3AHhMefoU6kmE8IPN-921y8QBxeLJXjYlNqEr4Emaq2U-wP-zOmn_T09jmVMqslNrZ0RkJJFLi7MQhPlg36iDWxjn_rxfvzMBGadGvLbVG1dElti4q7J-zYk9YlSnoAvzdyBd3BiZCH28hCfyRa2OMU9zR7rA2784RSIk3NennMcNaxZya5EBc73jqz8vEfstx0oyqfzJ_zoeNazRcdderSc2nSwLyXVX8RkX1ezsqOK_vCAb8eZGK4QOTBiAUBc2XgkbfWAukJEnGOMmmzIFEVvXf_VblJz8nd80lbZfONJJBIL3S0iZUEST8BNkUeIyy9ngJzJX7LAR9z5ggWAz0PG2EkKHffTnDpV0z2e-Hk2HMeHmOdFBovt3JwbrudnCczwE1Mmh3rO1L8w_fQub0pU8yCwtYnFHH7tAnurnKqCgNBTrZ8XNCLMISXXT2QVfSg5S9hPQXGF6gWUsjFygTgI-Ac88dK8xSpHcYwxhEUHVQvBvET3sF-tiEH08NPqgdeFQQRsJKU7gSMaii90BLwN_HiObM1wC3ka0s0KUYQNaZZEprYg1S2FizfWaH-bJkkQaHB1As2zbCzLYs5QO2hkOffu4onvqmHBBz8X181bK116AXnnba8ZC60CESvlXGtCxCXkAS6-k8qMLwQi6rEUMk-gRB4th0PSFbYdV9oJycsWiMfroG2PGGRvoed8J8PAqYiRdXjHdMW2CtDD5FVMLrMEoOI8-H_f0ib5QHiWSGearNOoH8Srj5nsmtua5rYEw0WYPkbEjkcS-3dB37SjO4QwtqlxDJpGdgcx1ATKr98rP-qs_PcAuHiiEteE6RpENfadkT630-DsCISsTvVyz8LWZ36ilVp_LlloQ9EV3NyN9KzXCpQbFnjyvQwC5EyvYEdnveNkCgxtRvNVjwPS-Uj1G13blksIthy0AuQs6VZt9wacTLNxMovbmSiT5D0-31ic-7M9LT9k63T9pf-u6NEoQ8db5rmpNv_28HiMbQhWW5W0Dsygn9sAGSn1XmwjlU4s4Tf64ac-EMBGVxc3e_kE1ygsv_S0aUnEOynieMTlPkMh25pkJaNhcckCWKVOP9g5GmZozx-REmxGFjnvA7faw=w1920-h946?auditContext=prefetch'),
+       imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_EXcjijFZgAo9C_cIA58J5VUOkVftZcnyZC3cxTmmIaGEzNq6op8SP3gB8Fc4LBZwohCaLD9G76DZWF48Ur_KpTC-0xddmOY5lBAO6XtL5urXGrah46YIloLkPFQFLbRQ6DGiwuo_eoRvFBrFTD2NzKsBEtsFxU-kjPZg7AzXlLfaMnRx-7CQ0PBBoFe5cssgrTp7APVgGLuRY9Jtv1W5BDg_5nVf0LgVDANhA7kL5gc0dPGDSE-j3Vpfvv7sfSPbG5YRi-DFObeHj81sEhrf-KGkLZbA5lsHY5jEaQR1gFhFSLLgvfyctVQ8THookd5iSQ1wpd50zUSG4ADTN9RR0jHHcGOOL_afYVw4I-ViTkrpAqXCCsCS2-QxiM-nqtqfBOSEsc_5_mGDBrsQLQtw3t3CDMX9WrCocwlsm1_JynZaO0Il7RuW4dT5gPLRytbgl6SP3OxLzATC1C9DbF5I6zHALRApFq_C5z6yDRrmcUiIl9HaQhEh_5jUctVRqChRL_kt6zaekBjo_6BXalYngmyzYgbyGQIiS9rK1i1bVuVWuz5nr_OJaPsFEuRmdb7Y7Hg2MZvVonkGIu9KxuDvyQBnPOtcFwVigxuTuPRxMyY_ipxGjKv7baDZYBe1FgPqu1ORSPiVD0V6haJJgDpoQgBPEJjbqlGtsRfD8f-viXWupdQkabqIhETEgC1sG2iOYjEC70GbxwlkBJihdv14zgNUFClQCgMYuhPMLOhDaHpIGcukVAv5PFB2bIwoBqqLuqDFCcYO0rEtZBgjTexUv2SF56PXtvj4WDStj61R9No7vdAPNpg1FcC8OwPZMwFUc-MTDrH4-KW_JokEZf76u_nPFa86Zm1vPFtIIAghlTLVwFPq1qAl1_0cXyO6_dXtpTH2-rocVAKKfT5FqcpAIKquVLWnZ88jPT9C43NxdYT0NJ8TVcKqQbZYf4lXn5taciZSyaeihrF_7o18etlCmjYyzF6EePo5U2SOWs2OMrz7A7istC3pdXYEQA8sS_A2hgxDGEPiqwHEVPk-UNr_og3gSc9mGXWXh8jibFPR-3Q4d6nUnOWXQbarmvDuIInjw_Qsuqg-qR8Uf7CE7fT554GOJ3c4IO_9QYvTLzr9XP0ak0Pv0YtoJPZW9tnQHummVgMvG4reHQvDPo9soFc2JwQXcg_x9AEWvLOkmBFFRpQr4IylrclazZPDf77Q2fQquyERkwG9WRd3SsJJkvW2E5KG6AcAXN9mE3j7ZF0XTS2P3AtQ=w1920-h946?auditContext=prefetch'),
+      
+        imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_F1iuBJvhHNgaSaBXhhKZ8AXDZyQvwv3a66SX8WaI7EH08puwdtHqQ-rP2ANPoVCdJcJZDjCj05tkm44wS62sNYqCBIUJ0Xcw3YGLEWLSvgwgmSzNDKkkLPN8mzqIaMkIKXNPLJKV70roJE-yjdPnVL9eRDRElwTgofTncyhVubUEE_8q371YbdkT6EcrdAMtHYjwjIR7FRNHqHl326ud7fmFC9Y4UMdy4tQcC-kR8U7_qPRFKaTf5bepCJC6w3IyE_FrBGHPu31-kfWCPTYrB2iGPtVY89YD1jljtgrNMl72R8yXVETBfJIsbGEvW_IPt4tXEr-8NFCJT2j8o7Iko8smUOPCN2ntV8_xOO3ZxRKPGWW0XuMupbHZofzL6BF8vizvX6Hg_BDDfW_EUIvoujsckxh5w0Tfs8awrvlhJzEw8igvKmotu5O2bWTHA-NkH4jitDDnHHgIp_i-6rw69nqu113yZiaSGgfmJm81K6wjUoALKRQU5wK4t0cTHPsCxdjEC4KSa-ih8v05teW-9PmKisgCsdIArLIIJWWYUuqerrwaS106VIocSKsqrOPIBYj-YbjipQIdJcvm2CN9RURaljjAaUb0Yru11oG3MEC-vAkh_QcN-IGOnQ9Aoj0dYb85gFUznN-_CrLNG-H5liEKLUIfMFyfjD0JF4ldnIXHQz_0IKqZ6ycRnTKy33tPrSVG60zMPmkQcve7YUsKD_Xr2ZP_tBhmixpxLEAk00xSWA90FanbVsWseJw0dIkVaxWURZMTbx6uh4fkLT4G2BNVoVytJf3DQ6nqKjTLXwOXSmIe30CvY6-ZMfg2y1LUk5FD7ubbp_0-939cZX2DQwybfQsTC_aHVsYRLRHUUeFYg5EU1NRgi6FUtGJXQ8yLjkEOrmtejQmHH1YRYnkhcD3TSVPwveh36Kw_ifGmN8GozzaQxjxHmsFKq8uOhwp7F0YTi4iozBxbG2T9G0orU-zKlO3dMNd3ylGrt7WPQRc9RDbZtBiKp1NRAjQuDQw__HvhsBv7v3Ih-_Rv9GLGco2dK7cuJStLpgF8DShwsNLgMsq0o4OBwpHlSQPXHaJKMnDaPzxLJt9biEi_V9A_IfaOvDqpVsqcdTEzVoTPfY4XiRYtJjFLPmaFnBQLwLTZM3CCNE81bn5rta-zxDz5MnKxWi4duyPDrnrWdmjqDoG5F8m7dkF72IoqbyIp8JU7P6HOufiPgA7T_stjnHqrSM5ToSIeWjiAwqOjHsOBZ4o5_hHQ=w1920-h946?auditContext=prefetch'),
+       imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_HNxzDbIAUZ-vr5YIAV05F4hhCJhJhXpLQ4UqmVJ5Y7GW_ydyD-0gvihcHaEn4nXkkJ52wQWmvC6j7l2eKYx-yY8QZ1LMst2y2voFCdraEwZUUCYLeyNiiqLtaAlFFm0solvf8uyUVrZI8uwt1XJJ3OLgSdDE5WuF55U0DlzcJ7JrY6eNHR4l1D8FC1h15vSAXiVqZjdhMbof4bPY8-22ZSh57nGL7YRDqb_V4Zq4_te1nM6T2sPBB31WUKXTglRLXNTGgyXP_NqdvaOQxUYCaUcdZbzkYowFeasUNUxfDm5WMEB8AChAIf7EfjkJ0XSHiWbB3uNj2vG1Gsjdef2lZ-IFJaT_7C9OoMARTGp2WA-GW6ylnDaxBptEiB9vUu66cMwj-NjeHJVZmIYtrFdF_isMNmX2pn_GW4gQvuk4pRkft_k0K1tVYE9DelJPCKDEjmnX1Ki1-gCFFsEmZEtrhDBm6NXoQBUxdhMhB5Bba-YPPR0ItpP7CJcKJnTR0BL5Pb0tFDNh2KLurdIxZVhJqxM-BN8KQLIUkjNMMtRuoOJck4ywrcl8zmDbkUBJ5IXCUNLArkk3alHbfyfUoSktKvvHXRJxJqQ3A1b1tqHstEu0MlAmQgKinp5ghACyRIxLM8tOIO9bUueKOj4W8LkBp-RXtMGdm8eH_RpuIuoPfTsAQSQUC7XnIFVPMR_pEWNmEUtiJWMr5Dv_SFSZ1Y5pQwa9iJuoOgYd7hXE-Tljj8syx0GbH9_SeTBejXZjUAD7N7RNbpTWfsW_npSg77TUKkP7uoXvtzJu92pv_W5MRHomKAQ8KOxEk2B1jV5MfhxoxbLtT4cIPbuTQ8JkUCmLvkwFtBHjD17dPMucuzMBpTqlP3rD-gw4WAOsFNXOysbpTTFMpmuf7k14nI_yl_ravc_68bHTXAV1X9kD2qqeXmR5vSwz9-4T8j27piT3Yp04hgM7FKs1NwUa_7-ipsT8d3wAyPph-Usog3tYz1fP19LvJT8ySj2O-M-nbkiF1QVYqn9Zy0OBvG0Kt27FcTM5d_h0ruVexDJ_oIky9d-GWBkBAOz7X6VRW__44JdMmSp3lVnAfxTI7ZN2BRwh_MNmFD0PH8PrzeiDThICsU4Yl4FjhVkAWvYkOOafytwokvdkV57gSlv7bzMkC3NgpXRan8eektgz8yVovOzp0U1P9rZVjOpaPxvYBFw3bWytN8yuyEr9cCGsyRLQBPqi6or-d5UPYEk4akfQ_7k-qGA_0JojxM=w1920-h946?auditContext=prefetch'),
+      
+        imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_Gb0hgXeJDk1TmeVArA1LxpL2cTX7tAmC7YCssH157RmquxZBUUHNeSF5PpKogu6OP0LaLO32DqDq82dVnKblxPcnco1smvyiWiHqi6b6LFXAHJcotk7rRnkUnvjb2fy9MmJyPj1iA5vOhGitdt-xkMnLfCPYGkGZNMwhL8R-HWtfJ9DpBxagX0rq8ZR_jYiZxJPQmZVMHotySG3hmPwmphsJxttz3GUZJBJjMbEmifbgB4JcNoA6YdUiv-c2VaT0sV2Ajx9rhPEvJrKgoW3UknCxAQjaIjw_DLRGws0XE5nBpk52BXT-1_4Pi7MG7KzNcudEV7i1ozTfmZnz755ragWqCGhTOhdzSoNhmrxhyDTaOVfEEh1DFQIIgc1ZNv1_BRYdsTXCCF8gu6ujKAx7bkTqlaoD-hJW1iLnprT4-jEeRrbCO0fohR3yb6ZOn7nrRK2bKqi9KbBEh__2BU8pOZSJPjrfNJOPLAHEB-ftSJiJXS8L9dRJIyS7CNFTCRSPsEA6i5ZTEPvQp2MgW6bnp9t3mhEWlRHq5IFj-1TbrzQ-_MCuQXFlc0vAnLIgQMr06vgPjFuzxqXEy23IUTq0UR2XMZFKbQVPJk_gCiifdi0KtcYsWcaRqxbZ6QmEUKd5YRhnFBPnn8lMVA6inm8OyobTwadbJBakWwbiMILAboJZMiUUGTmVlUKZVFMwo9aMlUiOejCZR9CSDfHdPrOGfIkd7fBs7f-P5ZBDgRgL5Q56kAKtERWdfphqnh56SasFnrltvz6YGnnIweh817JVZrQAmjOu1242XnTcfGOaPSspVMpOKlBRoTr7uVKcfeOoGjq5xruodzvDuYl3Zrc7Jiv70_5NRih-tivyEmsJ5jQ_CYYvZ_cGwIzTGFcamTH02hYCiLL9pos2pfs16ZWOOH-YEt-87-WizvWXk1VnEQhwGHxCexKw92gwIGrOVxhHW9J2i3TUvPKbFgzuWdnXn8Zw3uTHzuPwfwCf__DUXkE3dCZjCgQwLtKAKdeccWSXBoslwy1YGIS7szZPnqoYsk6T4dHdIgt_StkXNBi_YGHdEftQ5IzBraFbVL9AJOy3pMR5-PbSCcLqGqBLZw7oP6VzWrLqJ54NPquOAjtyAebEALXouwMwHkvFEfmrjIuTTZXUr7hs5vvvgizUIyE_Zlcv1m1TeVnuGFagJYwJuw0zaCrRYhwBhFfQK7Dhkc4QCUX8EIfi_zRIDQhjlvCwkFesKXrsNgPOuw8DMOmZ60ZtagOQ=w1920-h946?auditContext=prefetch'),
+      imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_HT1tmg-vGrWP5rFfNUOnbQfguHST1o1ewPTe205ZZLT5AFV3kjFp4-VTwTN63BfXmbIzc4EWhViqxgI9b7lraW_TpeOrt0uJMUVwdCo34PbRdP68OLu7xH9NHOAzoETrSRY-2nDBiaN4x0Wb3i2HdfaZP6sV-BZXQlY1BbW9hYdcK2IkHyt_FUrNtaMe90bRo0zc9K2H1PJh1GgSX8G1SqD2Ho4IG7saEl45gsr_CwDfJYjFMNJNQdWK69GGvy4N_Ic_pxAVCQXetJOsA4bPBuO88eQtrO1tdyEeB1FCIkhkSTTVlcdEViepVZFv2Cvsme_l4d2wrgs9nvrTQpS7whiBm0F12wwSkHZYsEzB5ey4yGviAGyTPmRpBapOTcU4CCYmCBlIGnoOvRd7uflTeJ6IwhmgFiJNUAiMz02IA08IpKz-QO4KMR6I7b4CuUNaQkGwkSDtjNaBgwgZDbN4m0l564RGPM5tg5qxDjlwewpuYlvWcwQDb0r-f287IkqfLJ7BqDbJsDxvWXYzprM56XZpkys_L_s58kugPkyXWPhcksoaR1DvRc_QRCykSENVCbZ_G1Bq83EoNJwd0kacWiW-5S6x7VzeIOEQ1PC9CX9-5ZGDnymlm5fQGo5G6aj2L1hPoLC7a6fXd9FiDFtV3uJKaq_hCzmoaWtldJ7QBIxdAYyz_i_0c0mO8MxEPHaISSoVlfWbKORDTqgPmTsYiYkX-pMu8BmC_2dbN_Z0WqxPYB_dZTH-YEFy6WHj12PRsLcg9n6AOtioSDPZHl7HK_LlsOKpHkScfAsnBQ9rTKEotdKi2C_EIf0KGHhMCyTyJY6H2kKsRL2ssVoQx9qU9L8O5dV4MRy_WVVEbo0ItEB-nEiBOlwktGYrfLfpN6axXBeRf1b5WOsZyGQcxL56xtoHq9wBhTJoBnQrkxd5v7_VyoZYqmOwqFe910pRkmt3wGJLJ7YunzTO0FZ1U4DIbfsyvi8kVtYQVn_l2IVyclVyf9KmgRoS4fTacdDvn5J_w0KH1RyfJQbWZgncfFsASXOd1qj2xUU1vF6HblJ8lEfp_xtWcQFUl5NM4hdI8WN7tSBxGFPJmi3UFaqRbTPLVjbitGiGe8ZHOXp5fSuccRizUM1Lor-f39GG20M6pT96pXwnUNUvPSFmwo6VnU9PZvldIlAsp4ggQUJ0-1hIh2bus6vKTTIfmUw5rEl863gCHxtqcDuAaK5s6GpF9ZUv3WjiHw7GdhuGLC8rqnmzS0j_X-iA=w1920-h946?auditContext=prefetch'),
+      
+        imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_E72xa5H4XTUZoxvESDRjj7WOQdadb4GAO_QKx_luhVThDiAkTLRqJA2fWlHUkkpGd8HDLKhBeBOTD3BdXTuFqS4BtSl9qXpJZQy5ygy_gNdIlGiSJVwf-eWz45656AGgylUhPzpjAvjyW0ntrWy3ySAYM5WJMuNok4n5SQugJ9yATntJJYO4lYqiQ8Iw6O2i3DdN7lIKUqvUZPEOrfk96wXVLE_UEE2u41UtFeG6zxm3_5xCc46Vpzhq4hOHjHqJQqS_0VdMEyXvpCm_zWoRbQA0KpvZjdAIgwQ8gGoYNf4vtORBD-AlsC4F-SSmS6lW-d8DToW2gu1sqgq19-426MjvO-MNpiG72NXA6NrnjfoVGvwcIdBLynzgqMgsRWW9L9HB7sM5T5uOf5RxjHWHpdX49CJZxI0iAKnh-dAYMA2Mgz-mjRTUz7EnYqmg_0u1TtUhouuDjOZOi9CAN2EN5kp8Xye0bzciwjNCsBXZcgatoHyjkk1oHPt1Jz3GNBtK_YRE7VR2W435SwvuhMvLBaXyzXs1d4Lk3KU2puCESFQhfsMQEEkPSxyKLay5OxqKuBLItXQD7AjS850jV0F-BlcR-Qh5bnL31xZjCfWBK7Uo4sIxHtjIm1lszCPuOOJRRjSAZmQBwm49dh7jzostXIOLeL_hf5DVq_Jv3v4rvpiQizFIxqQvyIDi5Plup9PU9GLF1h3XVmjL_XS1nMKplmD7Kp4JPK7yH6QyDGoGB58cUMhgQPj1_YVxtngkH3QMIp_KtzyYtZYtTBc8TxfbPLsds1vV6KpD1XEyc-sD9n3_DCfK7sWsPb3SOFrdZ8XEMylx3x49v6ZsTY4Txtrh76vIK4dR3ppBm_F-WPNRIcRPIjTwEM_qnauP0rHAXGP71T-dqVMgGux7UvidaD3uYxeiID9QCBzRiWEZZfbjoLnZhItjERKUJIOAlhubZ6BpB5siNpo31jox2VoxosP4dXGXKJEsh7Do8cIRbKreKDXBH1k0unqA9Xqr_GDBYqd_hti8MPnm1wcHLvrrWlboBe8E5h1P0qWgc7_cK7PLp0P6dHaAmdJvbguc2WgbNsD2ATi48s7fw01w412QgXLyC7r8RvttSEdzoCDwLOLvBBHXirzJ49C-UidR22a6gdsgVl1mLJHcGUjCu6CgQ4YYjjbZ0-h3lsfRQXdIrR0cFzfB39EWg-77mgAMAW0VGIah08y6rmoeQxqP3f2HWVM-WcmE-2MvTtnx5fDkbPcAfZJd-gAA=w1920-h946?auditContext=prefetch'),
+        imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_EXpFROABD4YfFiyvmlxwKaIgDoLvxKejlUDIcJHJR5Gw6gn15_f6yk3MnEG5PGcdOiCsC-n0Z0xmOZvNEk_LHzkq3rkgifNxJEm0Gv1j1M9eaGLLe7IPGZldJCTLFj3KGnvNsF77mQ3Y6t5IOOpBK-mQW2pKugqawN6xqqo-HpLIf-HerzSXhAop5cosbl5BYlf7fdjvUDfNYCSvr2dNM9PpM_TYrDKEQhSHS45UjI18LVCBURL5jc8MzR_v79119L2Rh31eRvRcf4nB6PlKUSFpyn7MNXKaAEjNb81fmjak8BJ7Ar9OyGFyXoq-Sd18ojP8axMqiSO9gOyBsB7ug5zP18E_udDdpx9FqdALJrTtAbidfCyV5LiNBfx1xHx7e7shMWOR1YXd7B8NSGOADWKgkeVutwSkciiZd68NAAfucbMN6kEXO_y-eju94uEEmh4-sP6U54mYLFgVyUN9M3_XRr95ydhd3LWQuQz_gvMVOomgONq8Z03enJbEfC8fduDr0VC6bgwTvbcXUEso8Ns3P9MY6BL0N_s8hy2wRHhXL46ZYuCBMoCPzCHK4KcQ2ijRzS88HeoYRMMMwrRgA9eGe-DBCYYjOD6NBPYT3oIiaxJsdac55iK6-INYNdTvItHIb5XnK4ssUBxdKaEnkd4p1L4TTP29_fED4IHptO0mRCC0YcYEWLhuVSem9VdYBKDxJMfcVXP0y9t8thldP4kjIksLeGvFmCEd0EDsrxW8VoZv4w5LWcDIrulBQteEerO-ksnw4XZqASz7ScUDSoukY-RIvG2BTggwgspxp19zZ3PQRhOw-of9cknd5feZPttodpdAwInNbn9Pi6BAHuN4B4xl1i5d7cgJhkDtbuM-v9issi9M7Ail6LObj6qlfyjyNuiGKCkGD0nSX3J4EgjLzD3CZscBXYSviF8YnTId4-9E4AC_LJ6YxYfX0RxJ6d7v7PmARWxPPB0TnLnWOqCnyLVsaba3nn5c0rYj6Tym_wIda8UMu5_VyS6iRx0aeJxFneMXl-512ZOtZVX3GdHCHC5HlsOdemI-KNklA4mRfKXTNCJ_mJtsMHYToKmnpj7HDmmKFBmNsvleQXSaCDjQzz98FHhGcKd6VOHhupv9P4NcYwq7MCMp-iuph0_cuHenK4vAXxJsEEIQr5xhp_iJ5hqd5n8m50Zr_AKStIPV6jUaifNnKVpcmpfdSrujZVqOWwBHBNmqCdztl83NQs-5AZDWXRym8_X_xFyjBEtAUdnA=w1920-h946?auditContext=prefetch'),
+    
+        imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_E6SDkeFH01f-4mo-xULBVFJVhlc7HZhe7XXgIZbzOn7ABm6kn5nLFPFGzKFdnRoq4AcQw0bsw1UDaO0mtuX22HeY5IdpsmlsdoIUG3UsSwPD7LnHlO0t2tMDKjOhKsZA5b1BuHReVqDFdCpXRcjqwwSYwR8KaFF6zq6JbmlKzBReq1nx54HOC3A1ktl-Xn3bS-6mZsMo75EJqcEFqhpNMhqT9idJBV9TpR9v6YhdJcvaeqa12qCtTwH0wAd7lIwhvTqxNnEXwsm6shm2oa1904whRr-CGNXA39KiBJUUFJ7rKJmnlTJcPH71RQVK3SLjKvBYBL83rvX5XkN8G4zl3hMsAjsIUtxMAwYTSBjv1MHML76YGvTJzcfnOwT06bOj78zdN1i6vcELiK0I5oxB6aHSEIfB0lYvYgjR8PQf9VacDHOt77CawcIv3JQfGK8rQnxIVYjyZu0gRbob32bLje_powcOeW5Ps3HMLLVaMByk7EDD-OPLO58PVV_vQoCRY0aGY3SIphYsOKstoUYj9xwZ8u4OacE_FydqQL2veqPLpz0Rl9Qrrj-rMEtLatwF85roEBQaQ9ljL54RF8w9be5TDPyCoaNSGGmXeb1G4G-LLmAn7ejZzfozi6wBzSx-goDSlRzcKzFsVnAPClAvl53iWypbZ4CppzKxwRPOhuiFJFimySnmlB7JxKIdn99AQnnGFKnbOfDk_VLy3OB6j3YBAK7WXpGfqyYVTxtZPFrfOF1hTehALwzOP4NC7DJb-Min0oaeNgCMPl8V3aR93sFi7rG020uQJW0eFJMouhOzWhun7fHmrwLs_ES6sAI0jwEKRWdvL1D8oqlCcEDHpDeblXPyYlx8zRP1FmnJlyvow5PRGx85tF_6OviBGjqBe34qhkf839LmTX3uAl2w6g7kmUBgy_LP1IiX-n4zxpCll-WSpQcCK0HghFx1Kpql8LDcGtxvTW1LkPxSgp3fYnSjWgoRbK7SbV1i1nMVM1WiE8jK-qj5bM86LKk6cvwkXJfPXC5kea2gEhdst9U-sU5PSsc28PWA2BoUmhGKfgL_koCk2kc1CCpNSAfH_jHLOfS79-5d9nWFdXcthRcCK73Nt8vREEIkoHBxl81qjT85BwZl2Gi6dT4rc3i6g-TVn2HJmxqD15AsoQD1obpjJE1xRtQbe_-mvuIhy7ZG_aexnciBEvZ7Zdxe0OGaqJnCyzxth7OBDRGkjvSNFRMGnRwl55F87n-G8UKWIWQRE3ykXk=w1920-h946?auditContext=prefetch'),
+       imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_GBTFVc69PoRZekrmpq5lTEmzKSXcHqIW8Eba8DyigwlgjnwZqWovoxd68UXDzbMbvW7ke3HnEDc3R8wq-RTO6gHMs2O1Lbx4rKnFqcvEjObfnuuYrEfuWIWBnxQ60zzcreCC-nSW6kQ1N2uisQ4d9QTqHM3EZvb5ARjCH-v8j49qJ1XgvZ_xbgNnoozVGut5BFINC1ZI4Okd6wNU8rgukOmKzzGqp-pSO1G0QelGTpS1wixM7-BWe27S6mWF3wVSBkiv85REW0WcrxamNUCdd0XkitGgsn1sv7G3-ykwtLocDIO2lSNCCOLUFgbEMsQ1XOQ3ZzmQOpmuyESbegwkl8d8zvAmjS3vbQrmShXHNxxDzLqJmGrKtVTl8wqxxb38xZYMpfnulkozZ4nqyAQlicP3qGmM34HlysQ_PrO2ZvZA5xCCvmw12Nc3uQm_0yYNm_ldA39sWA-4StX4PVruldqD2VYx5bxFzQv-f4W7NRH27O0yZcN7Tge-JDCZcs91-AVi-ZEeJ8B86zXDvJP3TCO9zty3H191fwlmAmU6eLUlisL2sF1jl1nwHCwZnYveAVeS6-TIX0stdDIZIZdsb-IWaOigVxtTGDMcOeJ_KhdXBWkBP_1mQaoKoctejehzrG5DRrrWuY0Adk3bGMHK_A_WELgfzSVfzwGbDqla7ZE-rNIauMY3U7fdtaulzH7xeylMCWTfXmTT_PWlSfEMWslbzWggBLkNFjOLnSqj3PbckAQqj5KT1cBZ0nwESxyWMBWC_sfE555QSDHeHe1qHHY25aO1SwAgmiq4dS12Bt4HDCuUOCOttz4VFmZz7aNF6-MHKKvBDkTw0A3QswPzHY-TankKafL8s1W8LwWI0pK-qKJeMjrkxrLD8vch6m5-iwAkhf9W85g27OyZX_b_wTS4Q-wE13-lLEcOaj8pBUH64AuwpwjpxbwTvUF1uOGaj2M6p0Lnc-M7IfmP82E3Bm34JKZ1I8aaQbwhZmlyW5B9nht3W9MOoHMITbEbjD5kh8PU9ShqjvjX-cqfma7EnOp8_q81hevN1w7DrTcAT96bOL5LAUUkJaRBYwZKDMFhoHKxfPzQuRxDPuF3IhY6cd9DIU-nYKpkQOQwG-Rxzf9rBh3c_rnjfVGWCwKZAgovV7ALzgs4q91tR2gF6GX2fFA9BtAl-q1Y44zT0Z4EPz6Kx-w42ZjElcs-ClV08JaZ3v3iOstulEmIvYVQIh_ghscKPwg8IiW2ejmxj8H6ex7h_K4Q=w1920-h946?auditContext=prefetch'),
+      imageProxy('https://lh3.googleusercontent.com/rd-d/ALs6j_GpJGmFHde2z6Ow8aXBMDY_tcF2S7DSDcEvx8pQq6MPizPbx1Ab8sR4TG24nrkAVjJpvtSQnHN4vjFlNLjEUwfzAwIm3oiXR72T9zBTeCh1iOYWBsFsh9ZytkeQIWcQDRrKU-TvzdqLAC4pLwmuRN01e0sxHjqWGj4T0kSqeqosuhqyWsaiL22GSIFP6CllivTThAGAolMtFeBEZMRqUWwpOiMP2d9HClESCp5LWEy14RcFQ5Z1ua5qmJ-FitlTfIIt7jf9rnJwLgbUtnYe3EU3ICrIAuAyy-tAj1F5foCiswqvh2gV8Tft027ohTghRv4B7Jc2Om2hWqWO70F2geE6jsgzS6pKwEPSVPfgfm1krbWvDC94U9fuhIf9IkbdJlKpYJvyymyk3rlzdYzhPCASuNYdmc9zR_VRpXlM2zDQrz4b4bQFBwz92IeepXXKaiKsK94HkYIWkbMcbeYcSAIAHR48A9v0GVHlcaT5EVELnAa7n3G3dOlEnLzQBhJlbWhKQ55v1v9Q3uJ5j5Gcsc75L29Q7dRgIt79ponXeEY5j6TjCIZ3Y4osKezjOnABQvXdH6OyvYUGzmE2-fg2yUuf8aP0iVo-7FEQ3DhLlJMS4UkNF6NPRLPm2e_3XqfVhytfUOwAKQ0QDhl5QLhQHp-cEJZmjdzbgSOUJO2-zlshmVn5gtTb-DQcsrM786QyXGcIZxasQU5TWStfknbBGIjjtB6OMAuGEJbUWV_pmgq4nJXSGHShE971m4HWDwBpm9etYoenZsekrqSu6c4ZmW9VPbLutBYWva6UTB3MwB8bJWCqdJLF7Cd5nasSqadY0RAndsyrwRT1FUfCBg7ejxpSThMXiA6wMnotsN3xDAi2jPX7JMmhocY5AL0tZGqFHHQOFml9Kpl74Ru_8k1mQnZzGRqRtD5k-XUlFVTrzA5rqIK_vwIn3S6l4WLlAOZ1TMCIKPhXoW-uaeY7uYt3AB99pINTw6aEjdH_-og0X8qUoCsg5qe491BKPzLxdwEH-shXdFqfTfNO6Q1c_9KOu-wx5oUnuUhnpm_BeCwY656CyFCfoDfmLUSbq611qy5kg98banp8uO67yUDSOafQPe-n7vBTZcR27FNEQG2BBkA5QN4YMjqTvfgKokbsHZ9_918i4fvFrhfHcvcbj4XPn8mZXa-zLvBn7YVSZjTp1l_1faSduX09xsOnVpKbNcQ1PqrUArHnjf1Pi-0tF_HwPD9uaAeLF1sl9lQvhKUSc_8bUFiecg=w1920-h946?auditContext=prefetch')
+     
+      ];
+      function makeTextTexture(text, size=48){
+        const c=document.createElement('canvas'); c.width=1024; c.height=128;
+        const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
+        g.font='800 '+size+'px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial';
+        g.textAlign='center'; g.textBaseline='middle';
+        g.shadowColor='rgba(210,140,255,0.95)'; g.shadowBlur=24;
+        g.fillStyle='rgba(255,240,255,0.98)'; g.fillText(text,c.width/2,c.height/2);
+        return new THREE.CanvasTexture(c);
+      }
+      function makeImageTexture(url, cb) {
+        const img = new window.Image();
+        img.crossOrigin = "anonymous";
+        img.onload = function() {
+          const texture = new THREE.Texture(img);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.needsUpdate = true;
+          cb(texture);
+        };
+        img.src = url;
+      }
+      const totalSprites = phraseCount;
+      const imgCount = Math.floor(totalSprites * 0.4);
+      let imgPointer = 0;
+      for(let i=0;i<totalSprites;i++){
+        const perArm=totalSprites/arms; const ang=(i%perArm)*(Math.PI*2/perArm);
+        const armAng=Math.floor(i/perArm)*(Math.PI*2/arms);
+        const minDist = radius * 1.18, maxDist = radius * 1.38;
+        const dist = minDist + (maxDist - minDist) * (i/totalSprites);
+        const thickness=Math.pow(1-(dist/(radius*1.38)),2);
+        const x=Math.cos(ang+armAng)*dist, z=Math.sin(ang+armAng)*dist, y=(Math.random()-0.5)*maxH*thickness*.9;
+        const isTop = y > (maxH*0.7);
+        const isBottom = y < -(maxH*0.7);
+        if ((i < imgCount || isTop || isBottom) && ringImgs.length > 0) {
+          const imgUrl = ringImgs[imgPointer % ringImgs.length];
+          makeImageTexture(imgUrl, function(tex){
+            const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: tex,
+              color: 0xffffff,
+              transparent: false,
+              opacity: 1,
+              depthWrite: true,
+              depthTest: true
+            }));
+            spr.position.set(x, y + 10, z);
+            spr.scale.set(8, 8, 1);
+            galaxy.add(spr);
+          });
+          imgPointer++;
+        } else {
+          const text = decoratedPhrases[i%decoratedPhrases.length];
+          const tex=makeTextTexture(text,48);
+          const spr=new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthWrite:false }));
+          spr.isPhrase=true;
+          spr.position.set(x,y,z); spr.scale.set(20,2.6,1); galaxy.add(spr);
+        }
+      }
+      const starCount=8000, geom=new THREE.BufferGeometry(), pos=new Float32Array(starCount*3);
+      for(let i=0;i<starCount;i++){ const ang=Math.random()*Math.PI*2, dist=Math.random()*radius*1.15;
+        const y=(Math.random()-0.5)*36*Math.pow(1-Math.min(dist,radius)/radius,1.5);
+        pos[i*3]=Math.cos(ang)*dist; pos[i*3+1]=y; pos[i*3+2]=Math.sin(ang)*dist; }
+      geom.setAttribute('position', new THREE.BufferAttribute(pos,3));
+      galaxy.add(new THREE.Points(geom, new THREE.PointsMaterial({ color:0xffffff, size:0.28, transparent:true, opacity:0.65, blending:THREE.AdditiveBlending })));
+      const coreR = 12;
+      const coreTexCanvas = document.createElement('canvas');
+      coreTexCanvas.width = coreTexCanvas.height = 256;
+      const cg = coreTexCanvas.getContext('2d');
+      const grd = cg.createRadialGradient(128,128,10,128,128,128);
+      grd.addColorStop(0, '#3a7cff');
+      grd.addColorStop(0.5, '#0a2a6b');
+      grd.addColorStop(1, '#000a2a');
+      cg.fillStyle = grd;
+      cg.arc(128,128,128,0,Math.PI*2);
+      cg.fill();
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(coreR, 64, 64),
+        new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(coreTexCanvas), shininess: 60, specular: 0xff9ad8 })
+      );
+      core.renderOrder = 1;
+      scene.add(core);
+      const light = new THREE.PointLight(0xff77c8, 1.2, 200);
+      light.position.set(0, 30, 60);
+      scene.add(light);
+      const textGroup = new THREE.Group();
+      scene.add(textGroup);
+      const textLoader = new THREE.FontLoader();
+      textLoader.load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/fonts/helvetiker_regular.typeface.json', function(font) {
+      const textGeometry = new THREE.TextGeometry('TE AMO MUCHO VAL', {
+          font: font,
+          size: 5,
+          height: 1.6,
+          curveSegments: 12,
+          bevelEnabled: true,
+          bevelThickness: 0.18,
+          bevelSize: 0.08,
+          bevelSegments: 4
+        });  
+
+const imageUrls = [
+  'https://lh3.googleusercontent.com/rd-d/ALs6j_FqpdHzJu6gmmgc2Pt1pBcFtlMisHi2MhLTR-O21byql4Cm0mZ3yJatAWTprC1LYcAZr-gYDRP7Ugo67gc_Vkme99FjG8a8Q9b3WrTDRcg12IsO-JkCdCoa38MPWGzsIaykxzLCL4PLEmfosWgp7K7G0OYcvIvO04k6e9izrIZbH643NAE5GUuAZxZsf6WLfvYsj4_mphZS9Zm7_HTGrr3XhURRF7cOkpfLIanGxTD6KEiSdHHO2-TkhTaQAdQAdC7Hipqv4JMrJqAXoF_k1ziZ7AQWTrykLKCo0ZghMck_o301h7dDInMNRbD-dmZF33xzBSRZSG8VCjroe6SHy2lEjRcJb782Fo2LZONaxhhLJ9LsuQPBU_fTqhygl7Wxb8NnvuGooY7-IFlibin7_r8lhyBfu_7xcDNp7YtZvXHORukXYNBEAmABAbkxa4JZr2omdX06vrbO0GOxda2Pb2nciVLj7fnvHHVhQ8pKJjKeYc9eRjSwGjOE7iOWKHmWEA9-pQjyewFfaxaCTqbID6eRtpBzWn-6aecXRHSESbF_mm0zm8-qvPR5zhYqgE3Q2r84CwJXFumpY69pJZjGJrSy6m2xQr_GOY6KzQok0m3Ho0X7l-9Fdwl-GWQsDAIekCYsOCpuzBANRzGCjLrH6PJWobA3HFAHiG8j1OVaP0kXfiguIGnsmqFG3NaM86t5TO16Pm2cMeL_9rQQIsFZmKhV90gLybCRGh-RoWp8pCjupfqWvPOqogwQB75HnRiDpyLqnA5_-UFoTBSHbojFs3vqqPrY9JINil4WTSllFfw7xwWhJyyi-_t3f3Kl-Z3-MhasJphaWWrRXRHDwqagrbw-zjREy2evpclmjGXpC57omIVPxce7lrFpAmTbFOPBYHkX7BFqV2bEKLM3eZtkcjKCXl0iJJxuS-dpf58aPJHS_58LJmOc7TifZR62iTs29UCvAtYLuZNJL9v4tQWcXBiKsGv2xyWJelJM8AbXdnaYl3qePH0Mab0hqVpj8FXnJKDJ7FwNIjE4NQyXy3J6ihx0b02y5dlnY6liN1tVh9pA98xuy4yHV9YYapN40YqqFbHVDR5sikeBUvis_wyaQmmD5gtR4pj5zExuGhYo7-wO_ihuFHY0t0FEwCVTZaO24dAE6ilcDS5dUMlrcphqKunBVjSA1Yg6XTv8oUZnHFDiR2e_MkppsLoqGKSeuwb8GogToS6Y5ZytrjLt76b6TpU2Y5gUeKnWQJj-uIjFMOr92d4j=w1920-h946?auditContext=prefetch',
+  'https://lh3.googleusercontent.com/rd-d/ALs6j_FnHhpqOcobUpSpLfHcTIIhgelsTvt0FIC8f2klXhs_M2tlMpchA1c-PLhIlEfuTzF5xqpCV9Vm0FFUa9QbCmZjYx599Uoja9H54nBCaXCP-AVV5MD42XFIXA9BWkGMR26Xr1xkZcZlECuEiSBZCHL9sNsPAz8emQlZpZmM1q0Kv7nMOffTE_tQjvM-PE60IiZvrFzBepWBpvesTvhDQ-ToXhz5ymBnh8RqLoieow5CFELBS7Zfx_Tan_It61EDFnLl8hvUsz5P7r8eu54GhBcSsHmpYzctgFMoTgQlfFjKqSTpWqjoa-MTyldhi_8d-56T2z3mTQAjmM3Zqu4QhZ-R93rylqtYxNoKaUBdkA6urNkkQQteZdkvM-qHvQ6k3s037fou4cLxD-Xu6eiBvlEJCMxgvag68G0e7cxtTUT7nZDlrxi47hr2YPw-rSBMt28zm6Lp5KjvHgxC_q6127670isgzaRqmprBXvBgzyPJ5WrRAPLk3T07m9IBP21TMJ_3nLik7iVlh_y_rTPZMvKnwaHEV07faI1DAXSwBrLIeDNAn6X9pxY4Zf8QGv9uXEKo33eA7Y4AVGq2-ISfQ2fViKuQSRP9QFzzvZ0COnSwGFP5UcPJDi3lLmORz0BJSdZUAphPK27hR_DrkKKNm2HuCPpWSpOCN2vdaaX8HuRHlNjB8W1kG-2_O2TDZIEyczHKlaIrW_a_UZwUBrbGIZ3EH1LsRuznPUkEFO_U4sEBZhVoZJK1GiwIGDjlFj5xmtjOhubdMXEArupceUCVELGJF9P_uAmyiGnOg5R0qMB90xREE5iQ7NBGXUJ-AxT0mwDMjNWhuIMvWy5SyGrIwNqicKLcGaqh7L84H4f1WxbY0avfPPSMoSmqkrOfLnOLH7Ki1XrSJmdKvJv0n6wKAPETtM8jb5RgL1bdRRTPtGuUtCyrk0gNE_mePA67K1JJDg3txH4KOt4I7bu2vaERLlZGo623AECKGHu4UR9wXIPqBRp1OLsWoeBCzjyaH811LtVqEWTuiqtEvzKyVklb6OA-XRrbhI0xL3Ht1gI1LGCpOQio-L-a2dRDDkM8uY824nUdSlKpBZav6WwXyyT2XF_a2OeU3UkY67Hnqo-2_J41r2kvZ--8S0xmvHF1hdrbzWdjvjWkzZAUrnKgzM8pgXU-lOoQZXIHZB7-iKAqA4Nxu_Dr653Zj8PInv4claUXKQV67OcOzdI0WMtJuL16E4a7fTrC_oy8_pAP2ld9G9dmZRC5=w1920-h946?auditContext=prefetch'
+];
+
+
+const textureLoader = new THREE.TextureLoader();
+const imageGroup = new THREE.Group();
+
+async function loadImages() {
+  const textures = await Promise.all(
+    imageUrls.map(url => textureLoader.loadAsync(url))
+  );
+
+  const imageWidth = 15;
+  const gap = 14;
+
+  const images = textures.map(texture => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    const aspect =
+      texture.image.width / texture.image.height;
+
+    const height = imageWidth / aspect;
+
+    const geometry = new THREE.PlaneGeometry(
+      imageWidth,
+      height
+    );
+
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      side: THREE.DoubleSide
+    });
+
+    return {
+      mesh: new THREE.Mesh(geometry, material),
+      height
+    };
+  });
+
+  const totalHeight =
+    images.reduce((sum, img) => sum + img.height, 70) + gap;
+
+  let currentY = totalHeight / 2;
+
+  images.forEach(img => {
+    currentY -= img.height / 2;
+
+    img.mesh.position.y = currentY;
+    imageGroup.add(img.mesh);
+
+    currentY -= img.height / 2 + gap;
+  });
+
+  scene.add(imageGroup);
+
+  animate();
+}
+
+// Animación de giro
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const delta = clock.getDelta();
+
+  // Velocidad del giro
+  imageGroup.rotation.y += delta * 0.5;
+
+  renderer.render(scene, camera);
+}
+
+loadImages();
+        textGeometry.computeBoundingBox();
+        const bounds = textGeometry.boundingBox;
+        textGeometry.translate(
+          -(bounds.max.x - bounds.min.x) / 2 - bounds.min.x,
+          -(bounds.max.y - bounds.min.y) / 2 - bounds.min.y,
+          -(bounds.max.z - bounds.min.z) / 2 - bounds.min.z
+        );
+        const textMaterial = new THREE.MeshPhongMaterial({
+          color: 0xffffff,
+          emissive: 0xff4fa3,
+          shininess: 120,
+          specular: 0xffffff
+        });
+        const textMesh = new THREE.Mesh(textGeometry, textMaterial);
+        textMesh.position.set(0, coreR * 3.1, 0);
+        textMesh.rotation.x = -0.12;
+        textGroup.add(textMesh);
+      });
+      let saturnWrap = null;
+      const loader = new THREE.TextureLoader();
+      loader.load(imageProxy('https://i.pinimg.com/1200x/fd/5b/8a/fd5b8a967f6faceb643c654a2d4e900a.jpg'), function(tex) {
+        const sourceImage = tex.image;
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = sourceImage.width;
+        maskCanvas.height = sourceImage.height;
+        const maskContext = maskCanvas.getContext('2d');
+        maskContext.drawImage(sourceImage, 0, 0);
+        const imageData = maskContext.getImageData(0, 0, maskCanvas.width, maskCanvas.height);
+        const pixels = imageData.data;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const red = pixels[i];
+          const green = pixels[i + 1];
+          const blue = pixels[i + 2];
+          const isWhiteBackground = red > 242 && green > 235 && blue > 232;
+          if (isWhiteBackground) {
+            pixels[i + 3] = 0;
+          }
+        }
+        maskContext.putImageData(imageData, 0, 0);
+        const maskedTexture = new THREE.CanvasTexture(maskCanvas);
+        maskedTexture.colorSpace = THREE.SRGBColorSpace;
+        maskedTexture.needsUpdate = true;
+        core.material = new THREE.MeshBasicMaterial({
+          map: maskedTexture,
+          transparent: true,
+          alphaTest: 0.02,
+          side: THREE.DoubleSide
+        });
+        core.material.needsUpdate = true;
+        if (saturnWrap) {
+          saturnWrap.visible = false;
+        }
+      });
+      const photonRing=new THREE.Mesh(new THREE.RingGeometry(coreR*1.05, coreR*1.18, 128), new THREE.MeshBasicMaterial({ color:0xEAAEFF, transparent:true, opacity:0.95, side:THREE.DoubleSide }));
+      photonRing.rotation.x=-Math.PI/2; photonRing.renderOrder=0.5; scene.add(photonRing);
+      function makeHaloTexture(size=1024, inner=0.45){
+        const c=document.createElement('canvas'); c.width=c.height=size; const g=c.getContext('2d'); const r=size/2;
+        const grd=g.createRadialGradient(r,r,r*inner, r,r,r);
+        grd.addColorStop(0.0,'rgba(255,150,210,0.55)');
+        grd.addColorStop(0.35,'rgba(255,110,190,0.38)');
+        grd.addColorStop(0.7,'rgba(255,85,170,0.24)');
+        grd.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=grd; g.fillRect(0,0,size,size); const tex=new THREE.CanvasTexture(c); tex.needsUpdate=true; return tex;
+      }
+      const haloPlane=new THREE.Mesh(new THREE.PlaneGeometry(320,320), new THREE.MeshBasicMaterial({ map:makeHaloTexture(1024,0.45), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:0.9 }));
+      haloPlane.rotation.x=-Math.PI/2; haloPlane.renderOrder=0.2; scene.add(haloPlane);
+      function animate(){
+        requestAnimationFrame(animate);
+        const t = performance.now()*0.001;
+        // Cinematic animation
+        if (cinematicState !== null) {
+          if (cinematicStart === null) cinematicStart = t;
+          const elapsed = t - cinematicStart;
+          if (elapsed < cinematicDuration1) {
+            // Zoom in desde lejos al centro (no tan cerca)
+            const prog = elapsed / cinematicDuration1;
+            camera.position.lerpVectors(
+              new THREE.Vector3(0, 0, 220), // inicio lejos
+              new THREE.Vector3(0, 18, 38),  // más lejos y arriba
+              prog
+            );
+            camera.lookAt(0,0,0);
+            controls.enabled = false;
+          } else if (elapsed < cinematicDuration1 + cinematicDuration2) {
+            // Giro alrededor
+            const prog = (elapsed-cinematicDuration1) / cinematicDuration2;
+            const angle = Math.PI/2 + prog * Math.PI * 2 * 0.85;
+            const radius = 38;
+            const y = 18;
+            camera.position.x = Math.cos(angle) * radius;
+            camera.position.y = y;
+            camera.position.z = Math.sin(angle) * radius;
+            camera.lookAt(0,0,0);
+            controls.enabled = false;
+          } else if (elapsed < cinematicTotal) {
+            // Zoom final alejándose al máximo y subiendo la cámara
+            const prog = (elapsed - cinematicDuration1 - cinematicDuration2) / cinematicDuration3;
+            const startAngle = Math.PI/2 + Math.PI * 2 * 0.85;
+            const startRadius = 38;
+            const endRadius = 220; // lo más lejos posible
+            const startY = 18;
+            const endY = 80; // vista elevada
+            camera.position.x = Math.cos(startAngle) * (startRadius + (endRadius-startRadius)*prog);
+            camera.position.y = startY + (endY-startY)*prog;
+            camera.position.z = Math.sin(startAngle) * (startRadius + (endRadius-startRadius)*prog);
+            camera.lookAt(0,0,0);
+            controls.enabled = false;
+          } else {
+            // Fin de la animación, dejar la cámara en la posición final elevada y activar controles
+            controls.enabled = true;
+            cinematicState = null;
+            // No llamar a setCam, mantener la posición final
+          }
+        }
+        galaxy.rotation.y = t * 0.05;
+        core.rotation.y = t * 0.12;
+        photonRing.rotation.z = t * 0.18;
+        haloPlane.rotation.z = t * 0.02;
+        textGroup.rotation.y = t * 0.25;
+        if(saturnWrap && saturnWrap.visible){
+          saturnWrap.rotation.y = t * 0.12;
+        }
+        for(let i=explosions.length-1;i>=0;i--){
+          const e = explosions[i];
+          e.material.opacity *= 0.94;
+          e.userData.life -= 0.018;
+          if(e.userData.life<=0.05){
+            scene.remove(e);
+            explosions.splice(i,1);
+          }
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+      // ====== HEARTS OVERLAY (double tap/click) ======
+      const fx = document.getElementById('fx');
+      const ctx2 = fx.getContext('2d');
+      function resizeFx(){
+        fx.width = Math.floor(innerWidth * Math.min(2, window.devicePixelRatio||1));
+        fx.height = Math.floor(innerHeight * Math.min(2, window.devicePixelRatio||1));
+        fx.style.width = innerWidth + 'px';
+        fx.style.height = innerHeight + 'px';
+      }
+      addEventListener('resize', resizeFx); resizeFx();
+      const DPR = Math.min(2, window.devicePixelRatio || 1);
+      const hearts = [];
+      function spawnHearts(x,y,n=20){
+        x *= DPR; y *= DPR;
+        for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2;
+          hearts.push({x,y,vx:Math.cos(a)*(0.6+Math.random()*0.8),vy:-(0.8+Math.random()*1.2),life:1,size:10+Math.random()*16});
+        }
+      }
+      function drawHeart(x,y,size){
+        const s=size; ctx2.save(); ctx2.translate(x,y);
+        ctx2.beginPath(); ctx2.moveTo(0,-0.25*s);
+        ctx2.bezierCurveTo(.5*s,-.9*s,1.4*s,-.1*s,0,.9*s);
+        ctx2.bezierCurveTo(-1.4*s,-.1*s,-.5*s,-.9*s,0,-.25*s);
+        const g=ctx2.createRadialGradient(0,0,0,0,0,s);
+        g.addColorStop(0,'rgba(255,190,220,.95)'); g.addColorStop(1,'rgba(255,90,160,0)');
+        ctx2.fillStyle=g; ctx2.fill(); ctx2.restore();
+      }
+      let lastTap=0;
+      addEventListener('click', (e)=>{ const now=performance.now(); if(now-lastTap<320) spawnHearts(e.clientX,e.clientY,20); lastTap=now; }, {passive:true});
+      addEventListener('touchend', (e)=>{ const now=performance.now(); const t=e.changedTouches&&e.changedTouches[0]; if(now-lastTap<320&&t) spawnHearts(t.clientX,t.clientY,20); lastTap=now; }, {passive:true});
+      function loopFx(){
+        ctx2.clearRect(0,0,fx.width,fx.height);
+        for(let i=hearts.length-1;i>=0;i--){ const h=hearts[i]; h.x+=h.vx; h.y+=h.vy; h.vy-=0.02; h.life-=0.015;
+          ctx2.globalAlpha=Math.max(0,h.life); drawHeart(h.x,h.y,h.size); ctx2.globalAlpha=1; if(h.life<=0) hearts.splice(i,1);
+        }
+        requestAnimationFrame(loopFx);
+      } loopFx();
+    } catch(e) { showError('Error cargando la galaxia: '+e.message); console.error(e); }
+  }
+});
+</script>
+</body>
+</html>
